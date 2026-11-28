@@ -1,6 +1,7 @@
 from collections import OrderedDict
 
 from copy import deepcopy
+import base64
 from pickle import dumps
 import os
 import getpass
@@ -126,6 +127,22 @@ def _get_sorteddict(object, dictwithhash=False):
     return out
 
 
+def _encode_item(value):
+    """
+    Encodes a value held in a dict, list or tuple for its JSON string
+    """
+    # A path is encoded as its string would be
+    if isinstance(value, os.PathLike):
+        value = os.fspath(value)
+    encoded_value = safe_encode(value, as_literal=False)
+    if isinstance(encoded_value, pm.Literal):
+        return encoded_value.json_representation()
+    # A pickled object is base64-encoded, so it doesn't break the JSON string
+    if isinstance(encoded_value, bytes):
+        return base64.b64encode(encoded_value).decode("ascii")
+    return encoded_value
+
+
 def safe_encode(x, as_literal=True):
     """
     Encodes a python value for prov
@@ -171,11 +188,7 @@ def safe_encode(x, as_literal=True):
     if isinstance(x, dict):
         outdict = {}
         for key, value in list(x.items()):
-            encoded_value = safe_encode(value, as_literal=False)
-            if isinstance(encoded_value, pm.Literal):
-                outdict[key] = encoded_value.json_representation()
-            else:
-                outdict[key] = encoded_value
+            outdict[key] = _encode_item(value)
 
         try:
             jsonstr = json.dumps(outdict)
@@ -200,11 +213,7 @@ def safe_encode(x, as_literal=True):
         if is_object:
             outlist = []
             for value in x:
-                encoded_value = safe_encode(value, as_literal=False)
-                if isinstance(encoded_value, pm.Literal):
-                    outlist.append(encoded_value.json_representation())
-                else:
-                    outlist.append(encoded_value)
+                outlist.append(_encode_item(value))
             x = outlist
 
         try:
