@@ -45,3 +45,19 @@ def test_safe_encode():
     a = "\xc3\xa9lg"
     out = safe_encode(a)
     assert out.value == a
+
+
+def test_add_results_without_user_name(tmpdir):
+    """Provenance is recorded without the user agent when no user name is set (#3818)."""
+    import getpass
+    from unittest import mock
+    from nipype.interfaces.utility import IdentityInterface
+
+    tmpdir.chdir()
+    results = IdentityInterface(fields=["a"], a=1).run()
+    with mock.patch.object(
+        getpass, "getuser", side_effect=OSError("No username set in the environment")
+    ):
+        provn = ProvStore().add_results(results).get_provn()
+    assert "LoggedInUser" not in provn
+    assert "Nipype" in provn

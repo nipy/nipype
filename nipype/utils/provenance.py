@@ -419,12 +419,18 @@ class ProvStore:
             self.g.hadMember(runtime_collection, id)
 
         # create agents
-        user_attr = {
-            pm.PROV["type"]: pm.PROV["Person"],
-            pm.PROV["label"]: getpass.getuser(),
-            foaf["name"]: safe_encode(getpass.getuser()),
-        }
-        user_agent = self.g.agent(get_attr_id(user_attr), user_attr)
+        try:
+            user_name = getpass.getuser()
+        except Exception:
+            # e.g. a uid without a passwd entry and no LOGNAME/USER set
+            user_name = None
+        if user_name:
+            user_attr = {
+                pm.PROV["type"]: pm.PROV["Person"],
+                pm.PROV["label"]: user_name,
+                foaf["name"]: safe_encode(user_name),
+            }
+            user_agent = self.g.agent(get_attr_id(user_attr), user_attr)
         agent_attr = {
             pm.PROV["type"]: pm.PROV["SoftwareAgent"],
             pm.PROV["label"]: "Nipype",
@@ -434,9 +440,14 @@ class ProvStore:
         for key, value in list(get_info().items()):
             agent_attr.update({nipype_ns[key]: safe_encode(value)})
         software_agent = self.g.agent(get_attr_id(agent_attr), agent_attr)
-        self.g.wasAssociatedWith(
-            a0, user_agent, None, None, {pm.PROV["hadRole"]: nipype_ns["LoggedInUser"]}
-        )
+        if user_name:
+            self.g.wasAssociatedWith(
+                a0,
+                user_agent,
+                None,
+                None,
+                {pm.PROV["hadRole"]: nipype_ns["LoggedInUser"]},
+            )
         self.g.wasAssociatedWith(a0, software_agent)
         return self.g
 
