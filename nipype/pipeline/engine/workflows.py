@@ -12,6 +12,7 @@ import sys
 from copy import deepcopy
 import pickle
 import shutil
+from traceback import format_exc
 
 import numpy as np
 
@@ -626,7 +627,15 @@ connected.
         if str2bool(self.config["execution"]["write_provenance"]):
             prov_base = op.join(self.base_dir, "workflow_provenance_%s" % datestr)
             logger.info("Provenance file prefix: %s" % prov_base)
-            write_workflow_prov(execgraph, prov_base, format="all")
+            # As for a single interface, a failure here only gives a warning:
+            # the workflow itself has run
+            try:
+                write_workflow_prov(execgraph, prov_base, format="all")
+            except Exception:
+                logger.warning(
+                    "Writing workflow provenance failed - Exception details:\n%s",
+                    format_exc(),
+                )
 
         if config.resource_monitor:
             base_dir = self.base_dir or os.getcwd()

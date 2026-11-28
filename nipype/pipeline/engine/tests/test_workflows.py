@@ -314,3 +314,37 @@ def test_config_setting(tmpdir):
     assert len(fl) == 1
     fl = glob(os.path.join(crashdir3, "crash*"))
     assert len(fl) == 0
+
+
+def _one():
+    return 1
+
+
+def test_workflow_provenance_failure_is_a_warning(tmpdir, caplog):
+    """A failure while writing the workflow provenance does not fail the run (#3818)."""
+    from unittest import mock
+
+    tmpdir.chdir()
+    provenance_state = config.get("execution", "write_provenance")
+    hash_state = config.get("execution", "hash_method")
+    config.enable_provenance()
+    try:
+        wf = pe.Workflow("wf", base_dir=tmpdir.strpath)
+        wf.add_nodes(
+            [
+                pe.Node(
+                    niu.Function(function=_one, input_names=[], output_names=["out"]),
+                    name="n",
+                )
+            ]
+        )
+        with mock.patch(
+            "nipype.pipeline.engine.workflows.write_workflow_prov",
+            side_effect=OSError("No username set in the environment"),
+        ):
+            wf.run()
+    finally:
+        config.set("execution", "write_provenance", provenance_state)
+        config.set("execution", "hash_method", hash_state)
+
+    assert "Writing workflow provenance failed" in caplog.text
