@@ -112,3 +112,15 @@ def test_dartel():
 def test_dartelnorm2mni():
     assert spm.DARTELNorm2MNI._jobtype == "tools"
     assert spm.DARTELNorm2MNI._jobname == "dartel"
+
+
+def test_realignunwarp_phase_map_is_cellstr(create_files_in_directory):
+    # gh-3339: SPM12 rejects a char pmscan and runs without the VDM
+    filelist, outdir = create_files_in_directory
+    ru = spm.RealignUnwarp(in_files=filelist, phase_map="vdm5_fieldmap.nii")
+    script = ru._make_matlab_command(ru._parse_inputs())
+    for sess in (1, 2):
+        assert (
+            "jobs{1}.spm.spatial.realignunwarp.data(%d).pmscan = {...\n"
+            "'vdm5_fieldmap.nii,1';...\n};" % sess
+        ) in script
