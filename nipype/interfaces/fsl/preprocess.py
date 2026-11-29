@@ -407,13 +407,15 @@ class FAST(FSLCommand):
             nclasses = self.inputs.number_classes
         # when using multichannel, results basename is based on last
         # input filename
-        _gen_fname_opts = {}
-        if isdefined(self.inputs.out_basename):
-            _gen_fname_opts["basename"] = self.inputs.out_basename
-            _gen_fname_opts["cwd"] = os.getcwd()
-        else:
-            _gen_fname_opts["basename"] = self.inputs.in_files[-1]
-            _gen_fname_opts["cwd"], _, _ = split_filename(_gen_fname_opts["basename"])
+        basename = (
+            self.inputs.out_basename
+            if isdefined(self.inputs.out_basename)
+            else self.inputs.in_files[-1]
+        )
+        _gen_fname_opts = {
+            "basename": basename,
+            "cwd": os.path.dirname(os.path.abspath(basename)),
+        }
 
         outputs["tissue_class_map"] = self._gen_fname(suffix="_seg", **_gen_fname_opts)
         if self.inputs.segments:
