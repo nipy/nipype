@@ -149,9 +149,7 @@ def test_fast(setup_infile):
 
 @pytest.mark.skipif(no_fsl(), reason="fsl is not installed")
 def test_fast_list_outputs(setup_infile, tmpdir):
-    """By default (no -o), FSL's fast command outputs files into the same
-    directory as the input files. If the flag -o is set, it outputs files into
-    the cwd"""
+    """FAST writes beside the input or at the prefix given with -o."""
 
     def _run_and_test(opts, output_base):
         outputs = fsl.FAST(**opts)._list_outputs()
@@ -176,6 +174,9 @@ def test_fast_list_outputs(setup_infile, tmpdir):
 
     opts["out_basename"] = out_basename
     _run_and_test(opts, os.path.join(cwd.strpath, out_basename))
+
+    opts["out_basename"] = tmpdir.mkdir("results").join(out_basename).strpath
+    _run_and_test(opts, opts["out_basename"])
 
 
 @pytest.fixture()
