@@ -6,6 +6,7 @@ import pytest
 from nipype.testing.fixtures import create_files_in_directory
 
 import nipype.interfaces.spm as spm
+from nipype.interfaces.base import TraitError
 from nipype.interfaces.spm import no_spm
 import nipype.interfaces.matlab as mlab
 
@@ -102,6 +103,20 @@ def test_newsegment():
 def test_smooth():
     assert spm.Smooth._jobtype == "spatial"
     assert spm.Smooth._jobname == "smooth"
+
+
+def test_smooth_input_extension_error(tmp_path):
+    compressed = tmp_path / "functional.nii.gz"
+    compressed.touch()
+    uncompressed = tmp_path / "functional.nii"
+    uncompressed.touch()
+    smooth = spm.Smooth()
+
+    with pytest.raises(TraitError, match=r"with one of the extensions .*\.nii,"):
+        smooth.inputs.in_files = str(compressed)
+
+    smooth.inputs.in_files = str(uncompressed)
+    assert smooth.inputs.in_files == [str(uncompressed)]
 
 
 def test_dartel():
