@@ -160,6 +160,10 @@ def safe_encode(x, as_literal=True):
                 return value
 
             return pm.Literal(value, pm.XSD["string"])
+    if isinstance(x, bool):
+        if not as_literal:
+            return x
+        return pm.Literal("true" if x else "false", pm.XSD["boolean"])
     if isinstance(x, int):
         if not as_literal:
             return x
@@ -276,7 +280,10 @@ def prov_encode(graph, value, create_container=True):
     else:
         encoded_literal = safe_encode(value)
         attr = {pm.PROV["value"]: encoded_literal}
-        if isinstance(value, str) and os.path.exists(value):
+        if isinstance(value, bool):
+            # Hash the Python value so it stays distinct from "true" or "false".
+            eid = get_attr_id({pm.PROV["value"]: value})
+        elif isinstance(value, str) and os.path.exists(value):
             attr.update({pm.PROV["location"]: encoded_literal})
             if not os.path.isdir(value):
                 sha512 = hash_infile(value, crypto=hashlib.sha512)
