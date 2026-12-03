@@ -877,6 +877,8 @@ class RealignUnwarp(SPMCommand):
             return scans_for_fnames(
                 ensure_list(val), keep4d=False, separate_sessions=True
             )
+        if opt in ("phase_map", "weight_img"):
+            return scans_for_fname(ensure_list(val))
         return super()._format_arg(opt, spec, val)
 
     def _parse_inputs(self, skip=()):
