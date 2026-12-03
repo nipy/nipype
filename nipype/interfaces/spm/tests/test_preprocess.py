@@ -124,3 +124,13 @@ def test_realignunwarp_phase_map_is_cellstr(create_files_in_directory):
             "jobs{1}.spm.spatial.realignunwarp.data(%d).pmscan = {...\n"
             "'vdm5_fieldmap.nii,1';...\n};" % sess
         ) in script
+
+
+def test_realignunwarp_weight_img_is_cellstr(create_files_in_directory):
+    # eoptions.weight is a cfg_files item in spm_cfg_realignunwarp.m
+    filelist, outdir = create_files_in_directory
+    ru = spm.RealignUnwarp(in_files=filelist, weight_img=filelist[0])
+    script = ru._make_matlab_command(ru._parse_inputs())
+    assert (
+        "jobs{1}.spm.spatial.realignunwarp.eoptions.weight = {...\n'a.nii,1';...\n};"
+    ) in script
