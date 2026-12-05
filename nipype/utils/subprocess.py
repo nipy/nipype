@@ -67,7 +67,8 @@ class Stream:
     def read_lines(self):
         """Read a blocking pipe through EOF, including an unterminated last line."""
         for data in iter(self._impl.readline, b""):
-            line = data.decode(self.default_encoding, errors="replace").removesuffix("\n")
+            data = data[:-2] if data.endswith(b"\r\n") else data.removesuffix(b"\n")
+            line = data.decode(self.default_encoding, errors="replace")
             self._log_rows([line])
 
     def _log_rows(self, rows):

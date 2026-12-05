@@ -12,11 +12,11 @@ def test_windows_stream_output(tmp_path, monkeypatch):
     child = tmp_path / "stream_child.py"
     child.write_text(
         "import sys\n"
-        "print('start', flush=True)\n"
-        "sys.stderr.write('x' * 100_000 + '\\n')\n"
+        "sys.stdout.buffer.write(b'start\\r\\n'); sys.stdout.flush()\n"
+        "sys.stderr.buffer.write(b'x' * 100_000 + b'\\r\\n')\n"
         "sys.stderr.flush()\n"
-        "sys.stdout.write('y' * 10_000 + '\\nlast stdout')\n"
-        "sys.stderr.write('last stderr')\n"
+        "sys.stdout.buffer.write(b'y' * 10_000 + b'\\r\\nlast stdout\\r')\n"
+        "sys.stderr.buffer.write(b'last stderr')\n"
         "raise SystemExit(7)\n",
         encoding="utf-8",
     )
@@ -33,7 +33,7 @@ def test_windows_stream_output(tmp_path, monkeypatch):
     monkeypatch.setattr(nsub.select, "select", select_on_pipes)
     result = nsub.run_command(runtime, output="stream")
 
-    assert result.stdout.splitlines() == ["start", "y" * 10_000, "last stdout"]
-    assert result.stderr.splitlines() == ["x" * 100_000, "last stderr"]
+    assert result.stdout == "start\n" + "y" * 10_000 + "\nlast stdout\r"
+    assert result.stderr == "x" * 100_000 + "\nlast stderr"
     assert "last stdout" in result.merged and "last stderr" in result.merged
     assert result.returncode == 7
