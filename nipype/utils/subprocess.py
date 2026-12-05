@@ -9,6 +9,7 @@ import errno
 import select
 import locale
 import datetime
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from subprocess import Popen, STDOUT, PIPE
 from .filemanip import canonicalize_env, read_stream
@@ -61,8 +62,16 @@ class Stream:
             tmp = buf
             rest = None
         self._buf = rest
+        self._log_rows(tmp.split("\n"))
+
+    def read_lines(self):
+        """Read a blocking pipe through EOF, including an unterminated last line."""
+        for data in iter(self._impl.readline, b""):
+            line = data.decode(self.default_encoding, errors="replace").removesuffix("\n")
+            self._log_rows([line])
+
+    def _log_rows(self, rows):
         now = datetime.datetime.now().isoformat()
-        rows = tmp.split("\n")
         self._rows += [(now, f"{self._name} {now}:{r}", r) for r in rows]
         for idx in range(self._lastidx, len(self._rows)):
             iflogger.info(self._rows[idx][1])
@@ -122,24 +131,30 @@ def run_command(runtime, output=None, timeout=0.01, write_cmdline=False):
     if output == "stream":
         streams = [Stream("stdout", proc.stdout), Stream("stderr", proc.stderr)]
 
-        def _process(drain=0):
-            try:
-                res = select.select(streams, [], [], timeout)
-            except OSError as e:
-                iflogger.info(e)
-                if e.errno == errno.EINTR:
-                    return
+        if sys.platform.startswith("win"):
+            # Windows select only accepts sockets. Drain both pipes concurrently.
+            with ThreadPoolExecutor(max_workers=len(streams)) as executor:
+                list(executor.map(Stream.read_lines, streams))
+        else:
+
+            def _process(drain=0):
+                try:
+                    res = select.select(streams, [], [], timeout)
+                except OSError as e:
+                    iflogger.info(e)
+                    if e.errno == errno.EINTR:
+                        return
+                    else:
+                        raise
                 else:
-                    raise
-            else:
-                for stream in res[0]:
-                    stream.read(drain)
+                    for stream in res[0]:
+                        stream.read(drain)
 
-        while proc.returncode is None:
-            proc.poll()
-            _process()
+            while proc.returncode is None:
+                proc.poll()
+                _process()
 
-        _process(drain=1)
+            _process(drain=1)
 
         # collect results, merge and return
         result = {}
