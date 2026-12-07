@@ -321,6 +321,16 @@ class File(BasePath):
             **metadata,
         )
 
+    @property
+    def info_text(self):
+        """Describe the file path and its allowed extensions."""
+        info_text = super().info_text
+        if not self._exts:
+            return info_text
+        if len(self._exts) == 1:
+            return f"{info_text} with extension {self._exts[0]}"
+        return f"{info_text} with one of the extensions {', '.join(self._exts)}"
+
     def validate(self, objekt, name, value, return_pathlike=False):
         """Validate a value change."""
         value = super().validate(objekt, name, value, return_pathlike=True)

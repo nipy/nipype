@@ -410,6 +410,17 @@ def test_TraitedSpec_withNoFileHashing(setup_file):
     assert hashval1[1] != hashval2[1]
 
 
+def test_file_extension_error(tmp_path):
+    class InputSpec(nib.TraitedSpec):
+        in_file = nib.File(exists=True, extensions=[".txt"])
+
+    wrong_extension = tmp_path / "input.txt.gz"
+    wrong_extension.touch()
+
+    with pytest.raises(nib.TraitError, match=r"with extension \.txt,"):
+        InputSpec(in_file=wrong_extension)
+
+
 def test_ImageFile():
     x = nib.BaseInterface().inputs
 
