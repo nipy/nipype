@@ -160,6 +160,11 @@ def safe_encode(x, as_literal=True):
                 return value
 
             return pm.Literal(value, pm.XSD["string"])
+    # bool is a subclass of int, so it must be checked first
+    if isinstance(x, bool):
+        if not as_literal:
+            return x
+        return pm.Literal("true" if x else "false", pm.XSD["boolean"])
     if isinstance(x, int):
         if not as_literal:
             return x

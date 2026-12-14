@@ -45,3 +45,19 @@ def test_safe_encode():
     a = "\xc3\xa9lg"
     out = safe_encode(a)
     assert out.value == a
+
+
+def test_safe_encode_bool():
+    """Booleans are recorded as xsd:boolean, not xsd:integer (#3817)."""
+    import prov.model as pm
+
+    for value, text in ((True, "true"), (False, "false")):
+        out = safe_encode(value)
+        assert out.datatype == pm.XSD["boolean"]
+        assert out.value == text
+        assert safe_encode(value, as_literal=False) is value
+
+    # Integers are still integers
+    out = safe_encode(1)
+    assert out.datatype == pm.XSD["integer"]
+    assert out.value == "1"
