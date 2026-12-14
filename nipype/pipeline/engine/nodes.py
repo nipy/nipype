@@ -1181,6 +1181,10 @@ class MapNode(Node):
         logger.debug(
             "setting mapnode(%s) input: %s -> %s", str(self), name, str(newvalue)
         )
+        if name == "trait_added":
+            # Not an input: traits fires this event when a missing attribute
+            # is looked up on the inputs spec
+            return
         if name in self.iterfield:
             setattr(self._inputs, name, newvalue)
         else:

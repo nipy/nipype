@@ -113,6 +113,17 @@ def test_mapnode_iterfield_check():
         mod1._check_iterfield()
 
 
+def test_mapnode_inputs_missing_attribute():
+    # Looking up a missing attribute on the inputs (as is_gpu_node() does with
+    # ``use_cuda``) passed the trait_added event on to the interface (gh-2119)
+    mapnode = pe.MapNode(EngineTestInterface(), iterfield=["input1"], name="mapnode")
+    with pytest.raises(AttributeError, match="use_cuda"):
+        mapnode.inputs.use_cuda
+    assert not mapnode.is_gpu_node()
+    mapnode.inputs.input2 = 1
+    assert mapnode.interface.inputs.input2 == 1
+
+
 @pytest.mark.parametrize(
     "x_inp, f_exp",
     [
