@@ -1,6 +1,7 @@
 # emacs: -*- mode: python; py-indent-offset: 4; indent-tabs-mode: nil -*-
 # vi: set ft=python sts=4 ts=4 sw=4 et:
 import os
+import shlex
 import simplejson as json
 import logging
 
@@ -627,6 +628,30 @@ def test_CommandLine_escape(tmp_path):
     command = CatCommand(in_file=str(test_file))
     result = command.run()
     assert result.runtime.stdout == "content"
+
+
+def test_CommandLine_escape_list(tmp_path):
+    """A list of File inputs is quoted element by element, like a single File."""
+    spaced = str(tmp_path / "a b.nii")
+    plain = str(tmp_path / "c.nii")
+
+    class ListSpec(nib.TraitedSpec):
+        in_files = nib.traits.List(nib.File(), argstr="%s")
+
+    class MultiPathSpec(nib.TraitedSpec):
+        in_files = nib.InputMultiPath(nib.File(), argstr="%s")
+
+    class EchoList(nib.CommandLine):
+        input_spec = ListSpec
+        _cmd = "echo"
+
+    class EchoMultiPath(nib.CommandLine):
+        input_spec = MultiPathSpec
+        _cmd = "echo"
+
+    expected = f"echo {shlex.quote(spaced)} {shlex.quote(plain)}"
+    assert EchoList(in_files=[spaced, plain]).cmdline == expected
+    assert EchoMultiPath(in_files=[spaced, plain]).cmdline == expected
 
 
 @pytest.mark.skipif(os.name != "posix", reason="requires POSIX signals")
