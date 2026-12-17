@@ -47,6 +47,18 @@ def test_safe_encode():
     assert out.value == a
 
 
+def test_safe_encode_path_in_container():
+    """Path-like values inside containers are encoded as their string form (#3815)."""
+    import pathlib
+
+    assert safe_encode({"raw": pathlib.Path("/data")}).value == '{"raw": "/data"}'
+    assert safe_encode([pathlib.Path("/data"), 1]).value == '["/data", 1]'
+    assert safe_encode((pathlib.Path("/data"), "x")).value == '["/data", "x"]'
+
+    # A standalone Path keeps the pickle literal it has always been recorded as.
+    assert str(safe_encode(pathlib.Path("/data")).datatype).endswith("pickle")
+
+
 def test_safe_encode_bool():
     """Booleans are recorded as xsd:boolean, not xsd:integer (#3817)."""
     import prov.model as pm
