@@ -126,6 +126,18 @@ def _get_sorteddict(object, dictwithhash=False):
     return out
 
 
+def _encode_container_item(value):
+    """Encode a value that sits inside a dict, list or tuple.
+
+    Containers are serialized as JSON, so a path-like object has to go in as its
+    string form. A standalone ``Path`` is recorded as a pickle, which JSON cannot
+    hold, and losing one item that way used to lose the whole container.
+    """
+    if isinstance(value, os.PathLike):
+        value = os.fspath(value)
+    return safe_encode(value, as_literal=False)
+
+
 def safe_encode(x, as_literal=True):
     """
     Encodes a python value for prov
@@ -176,7 +188,7 @@ def safe_encode(x, as_literal=True):
     if isinstance(x, dict):
         outdict = {}
         for key, value in list(x.items()):
-            encoded_value = safe_encode(value, as_literal=False)
+            encoded_value = _encode_container_item(value)
             if isinstance(encoded_value, pm.Literal):
                 outdict[key] = encoded_value.json_representation()
             else:
@@ -205,7 +217,7 @@ def safe_encode(x, as_literal=True):
         if is_object:
             outlist = []
             for value in x:
-                encoded_value = safe_encode(value, as_literal=False)
+                encoded_value = _encode_container_item(value)
                 if isinstance(encoded_value, pm.Literal):
                     outlist.append(encoded_value.json_representation())
                 else:
