@@ -53,3 +53,24 @@ def test_concatenate(tmpdir):
         in_files=[in1, in2], concatenated_file=out, stats="mean"
     ).run()
     assert np.allclose(nb.load(out).get_fdata(), mean_data)
+
+
+@pytest.mark.parametrize(
+    "basename, expected",
+    [
+        ("lh.sphere.reg", "sphere.reg"),
+        ("rh.sphere.reg", "sphere.reg"),
+        ("rh.hcp.reg", "hcp.reg"),
+        ("lh.long.reg", "long.reg"),
+        ("rh.lh.height", "lh.height"),
+    ],
+)
+def test_mrispreproc_reconall_hemi_prefix(basename, expected):
+    preproc = model.MRISPreprocReconAll()
+    # only the "lh."/"rh." prefix is removed, not leading l/r/h characters
+    spec = preproc.inputs.trait("surfreg_files")
+    formatted = preproc._format_arg("surfreg_files", spec, ["surf/" + basename])
+    assert formatted == "--surfreg %s" % expected
+    spec = preproc.inputs.trait("surf_measure_file")
+    formatted = preproc._format_arg("surf_measure_file", spec, "surf/" + basename)
+    assert formatted == "--meas %s" % expected
