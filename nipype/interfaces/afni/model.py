@@ -292,7 +292,7 @@ class Deconvolve(AFNICommand):
         if name == "gltsym":
             for n, val in enumerate(value):
                 if val.startswith("SYM: "):
-                    value[n] = val.lstrip("SYM: ")
+                    value[n] = val.removeprefix("SYM: ")
 
         return super()._format_arg(name, trait_spec, value)
 

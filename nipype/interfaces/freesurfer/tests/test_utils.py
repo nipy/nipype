@@ -253,3 +253,19 @@ def test_eulernumber(tmpdir):
     res = eu.run()
     assert res.outputs.defects == 0
     assert res.outputs.euler == 2
+
+
+@pytest.mark.parametrize(
+    "in_aseg, expected",
+    [
+        ("mri/aseg.mgz", "aseg"),
+        ("mri/aseg.presurf.mgz", "aseg.presurf"),
+        ("mri/aparc+aseg.mgz", "aparc+aseg"),
+    ],
+)
+def test_volumemask_in_aseg_name(in_aseg, expected):
+    volmask = fs.VolumeMask()
+    spec = volmask.inputs.trait("in_aseg")
+    # only the ".mgz" extension is removed, not trailing m/g/z characters
+    formatted = volmask._format_arg("in_aseg", spec, in_aseg)
+    assert formatted == "--aseg_name %s" % expected

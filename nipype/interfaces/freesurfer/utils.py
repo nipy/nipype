@@ -3318,7 +3318,7 @@ class VolumeMask(FSCommand):
 
     def _format_arg(self, name, spec, value):
         if name == "in_aseg":
-            return spec.argstr % os.path.basename(value).rstrip(".mgz")
+            return spec.argstr % os.path.basename(value).removesuffix(".mgz")
         return super()._format_arg(name, spec, value)
 
     def _list_outputs(self):
