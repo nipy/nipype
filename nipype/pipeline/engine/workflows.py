@@ -872,7 +872,12 @@ connected.
 
     def _set_input(self, objekt, name, newvalue):
         """Trait callback function to update a node input"""
-        objekt.traits()[name].node.set_input(name, newvalue)
+        node = objekt.traits()[name].node
+        if node is None:
+            # Not a node input, e.g. the trait_added event that traits fires
+            # when an attribute starting with an underscore is looked up
+            return
+        node.set_input(name, newvalue)
 
     def _set_node_input(self, node, param, source, sourceinfo):
         """Set inputs of a node given the edge connection"""

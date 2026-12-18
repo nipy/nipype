@@ -124,6 +124,21 @@ def test_nested_workflow_doubleconnect():
     flow3.connect(c, "b", flow2, "test1.b.b")
 
 
+def test_inputs_missing_private_attribute():
+    # Looking up a missing attribute that starts with an underscore (as IPython
+    # and Jupyter do with ``_ipython_canary_method_should_not_exist_``) failed
+    # in the workflow's trait callback (gh-2119)
+    wf = pe.Workflow(name="wf")
+    inputnode = pe.Node(niu.IdentityInterface(fields=["x"]), name="inputnode")
+    wf.add_nodes([inputnode])
+    inputs = wf.inputs.inputnode
+    with pytest.raises(AttributeError, match="_missing"):
+        inputs._missing
+    assert not hasattr(inputs, "_ipython_canary_method_should_not_exist_")
+    inputs.x = 1
+    assert inputnode.inputs.x == 1
+
+
 def test_duplicate_node_check():
     wf = pe.Workflow(name="testidentity")
 
