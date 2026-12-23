@@ -165,6 +165,16 @@ class TestCompCor:
         num_nonmasked_voxels = np.count_nonzero(mask)
         assert num_nonmasked_voxels == 1
 
+    def test_tcompcor_fractional_percentile(self):
+        # 1000 voxels with distinct variance: 2.5% of them are 25 voxels
+        # The cubic time course survives the second-order detrending
+        data = np.arange(1, 1001).reshape(10, 10, 10, 1) * np.array([-1.0, 3, -3, 1])
+        data_file = utils.save_toy_nii(data, "distinct.nii")
+        TCompCor(
+            realigned_file=data_file, percentile_threshold=0.025, num_components=1
+        ).run()
+        assert np.count_nonzero(nb.load("mask_000.nii.gz").dataobj) == 25
+
     def test_compcor_no_regress_poly(self):
         self.run_cc(
             CompCor(
