@@ -1,16 +1,56 @@
 # emacs: -*- mode: python; py-indent-offset: 4; indent-tabs-mode: nil -*-
 # vi: set ft=python sts=4 ts=4 sw=4 et:
+import nibabel as nb
 import numpy as np
 
 import numpy.testing as npt
+import pytest
 from .. import rapidart as ra
-from ...interfaces.base import Bunch
+from ...interfaces.base import Bunch, Undefined
 
 
 def test_ad_init():
     ad = ra.ArtifactDetect(use_differences=[True, False])
     assert ad.inputs.use_differences[0]
     assert not ad.inputs.use_differences[1]
+
+
+# Columns of the x translation and of the first rotation in each native format
+@pytest.mark.parametrize(
+    "source, column, step",
+    [
+        ("SPM", 0, 0.5),
+        ("FSL", 3, 0.5),
+        ("AFNI", 4, 0.5),
+        ("FSFAST", 4, 0.5),
+        ("SPM", 3, 0.5),
+        ("FSL", 0, 0.5),
+        ("AFNI", 0, np.rad2deg(0.5)),
+        ("FSFAST", 0, np.rad2deg(0.5)),
+    ],
+)
+def test_ad_separate_thresholds(tmp_path, monkeypatch, source, column, step):
+    monkeypatch.chdir(tmp_path)
+    data = np.random.default_rng(0).normal(100, 1, (10, 10, 10, 10))
+    nb.Nifti1Image(data.astype(np.float32), np.eye(4)).to_filename("func.nii")
+    motion = np.zeros((10, 6))
+    motion[5:, column] = step
+    np.savetxt("motion.par", motion)
+    # A step of 0.5 (mm or rad) exceeds only the threshold of its own kind
+    is_translation = column == {"SPM": 0, "FSL": 3, "AFNI": 4, "FSFAST": 4}[source]
+    ra.ArtifactDetect(
+        realigned_files="func.nii",
+        realignment_parameters="motion.par",
+        parameter_source=source,
+        use_norm=Undefined,
+        translation_threshold=0.3 if is_translation else 1.0,
+        rotation_threshold=1.0 if is_translation else 0.3,
+        zintensity_threshold=100,
+        mask_type="spm_global",
+        use_differences=[True, False],
+        save_plot=False,
+    ).run()
+    assert (tmp_path / "art.func_outliers.txt").read_text().split() == ["5"]
 
 
 def test_ad_output_filenames():
