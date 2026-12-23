@@ -29,6 +29,19 @@ def test_bids_gen_info():
     assert res[0].conditions == ["ev0"]
 
 
+def test_bids_gen_info_keeps_event_times(tmpdir):
+    fname = tmpdir.join("events.tsv")
+    fname.write(
+        "onset\tduration\ttrial_type\n"
+        "1.5\t0.5\ta\n"
+        "13.4\t2.5\ta\n"
+        "27.25\t1.2\ta\n"
+    )
+    res = bids_gen_info([fname.strpath], "trial_type", time_repetition=2.0)
+    assert res[0].onsets == [[1.5, 13.4, 27.25]]
+    assert res[0].durations == [[0.5, 2.5, 1.2]]
+
+
 def test_modelgen1(tmpdir):
     filename1 = tmpdir.join("test1.nii").strpath
     filename2 = tmpdir.join("test2.nii").strpath
