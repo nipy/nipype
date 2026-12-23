@@ -840,7 +840,7 @@ class TCompCor(CompCor):
             tSTD = _compute_tSTD(imgseries, 0, axis=-1)
             threshold_std = np.percentile(
                 tSTD,
-                np.round(100.0 * (1.0 - self.inputs.percentile_threshold)).astype(int),
+                np.round(100.0 * (1.0 - self.inputs.percentile_threshold), 6),
             )
             mask_data = np.zeros_like(mask)
             mask_data[mask != 0] = tSTD >= threshold_std
