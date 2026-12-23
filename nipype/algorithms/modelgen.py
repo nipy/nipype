@@ -196,6 +196,7 @@ def gen_info(run_event_files):
     info = []
     for i, event_files in enumerate(run_event_files):
         runinfo = Bunch(conditions=[], onsets=[], durations=[], amplitudes=[])
+        has_amplitudes = False
         for event_file in event_files:
             _, name = os.path.split(event_file)
             if ".run" in name:
@@ -204,7 +205,9 @@ def gen_info(run_event_files):
                 name, _ = name.split(".txt")
 
             runinfo.conditions.append(name)
-            event_info = np.atleast_2d(np.loadtxt(event_file))
+            event_info = np.loadtxt(event_file, ndmin=2)
+            if not len(event_info):
+                raise ValueError(f"No events in {event_file}")
             runinfo.onsets.append(event_info[:, 0].tolist())
             if event_info.shape[1] > 1:
                 runinfo.durations.append(event_info[:, 1].tolist())
@@ -213,8 +216,11 @@ def gen_info(run_event_files):
 
             if event_info.shape[1] > 2:
                 runinfo.amplitudes.append(event_info[:, 2].tolist())
+                has_amplitudes = True
             else:
-                delattr(runinfo, "amplitudes")
+                runinfo.amplitudes.append([1] * len(event_info))
+        if not has_amplitudes:
+            delattr(runinfo, "amplitudes")
         info.append(runinfo)
     return info
 
