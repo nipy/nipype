@@ -12,6 +12,7 @@ from nipype.testing import example_data
 from nipype.interfaces.base import Bunch, TraitError
 from nipype.algorithms.modelgen import (
     bids_gen_info,
+    gen_info,
     SpecifyModel,
     SpecifySparseModel,
     SpecifySPMModel,
@@ -27,6 +28,35 @@ def test_bids_gen_info():
     assert res[0].durations == [[20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0]]
     assert res[0].amplitudes == [[1, 1, 1, 1, 1, 1, 1, 1]]
     assert res[0].conditions == ["ev0"]
+
+
+@pytest.mark.parametrize(
+    "contents, onsets, durations, amplitudes",
+    [
+        (["10 1\n20 1\n", "15 2\n"], [[10, 20], [15]], [[1, 1], [2]], None),
+        (["10 1\n20 1\n", "15 2 3\n"], [[10, 20], [15]], [[1, 1], [2]], [[1, 1], [3]]),
+        (["15 2 3\n", "10 1\n20 1\n"], [[15], [10, 20]], [[2], [1, 1]], [[3], [1, 1]]),
+        (["10\n20\n30\n"], [[10, 20, 30]], [[0]], None),
+    ],
+)
+def test_gen_info_columns(tmpdir, contents, onsets, durations, amplitudes):
+    fnames = []
+    for i, content in enumerate(contents):
+        fname = tmpdir.join("cond%d.txt" % i)
+        fname.write(content)
+        fnames.append(fname.strpath)
+    res = gen_info([fnames])[0]
+    assert res.conditions == ["cond%d" % i for i in range(len(contents))]
+    assert res.onsets == onsets
+    assert res.durations == durations
+    assert getattr(res, "amplitudes", None) == amplitudes
+
+
+def test_gen_info_empty_file(tmpdir):
+    fname = tmpdir.join("cond.txt")
+    fname.write("")
+    with pytest.raises(ValueError, match="No events"):
+        gen_info([[fname.strpath]])
 
 
 def test_modelgen1(tmpdir):
