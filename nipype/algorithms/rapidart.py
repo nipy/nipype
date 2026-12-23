@@ -586,9 +586,15 @@ class ArtifactDetect(BaseInterface):
                 dimg = Nifti1Image(dmap, affine)
                 dimg.to_filename(displacementfile)
         else:
+            mc = np.apply_along_axis(
+                func1d=normalize_mc_params,
+                axis=1,
+                arr=mc_in,
+                source=self.inputs.parameter_source,
+            )
             if self.inputs.use_differences[0]:
                 mc = np.concatenate(
-                    (np.zeros((1, 6)), np.diff(mc_in, n=1, axis=0)), axis=0
+                    (np.zeros((1, 6)), np.diff(mc, n=1, axis=0)), axis=0
                 )
             traval = mc[:, 0:3]  # translation parameters (mm)
             rotval = mc[:, 3:6]  # rotation parameters (rad)
