@@ -868,7 +868,7 @@ class SpecifySparseModel(SpecifyModel):
         timeline2 = np.zeros(npts)
         reg = []
         regderiv = []
-        for i, trial in enumerate(np.arange(nscans) / nvol):
+        for i, trial in enumerate(np.arange(nscans) // nvol):
             scanstart = int((SCANONSET + trial * TR + (i % nvol) * TA) / dt)
             scanidx = scanstart + np.arange(int(TA / dt))
             timeline2[scanidx] = np.max(timeline)
@@ -935,7 +935,7 @@ class SpecifySparseModel(SpecifyModel):
         nvol = self.inputs.volumes_in_cluster
         if nvol > 1:
             for i in range(nvol - 1):
-                treg = np.zeros((nscans / nvol, nvol))
+                treg = np.zeros((nscans // nvol, nvol))
                 treg[:, i] = 1
                 reg.insert(len(reg), treg.ravel().tolist())
                 regnames.insert(len(regnames), "T1effect_%d" % i)

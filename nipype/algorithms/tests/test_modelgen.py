@@ -268,3 +268,23 @@ def test_modelgen_sparse(tmpdir):
     npt.assert_almost_equal(
         res.outputs.session_info[1]["regress"][1]["val"][5], 0.007671459162258378
     )
+
+
+def test_modelgen_sparse_clustered(tmpdir):
+    filename = tmpdir.join("test.nii").strpath
+    Nifti1Image(np.random.rand(4, 4, 4, 10), np.eye(4)).to_filename(filename)
+    s = SpecifySparseModel()
+    s.inputs.input_units = "secs"
+    s.inputs.functional_runs = [filename]
+    s.inputs.time_repetition = 10
+    s.inputs.time_acquisition = 2
+    s.inputs.volumes_in_cluster = 2
+    s.inputs.high_pass_filter_cutoff = np.inf
+    s.inputs.subject_info = [
+        Bunch(conditions=["cond1"], onsets=[[0, 22]], durations=[[2]])
+    ]
+    regress = s.run().outputs.session_info[0]["regress"]
+    # Each event is sampled by the first volume of its cluster (volumes 0 and 5)
+    assert regress[0]["val"] == [1, 0, 0, 0, 0, 1, 0, 0, 0, 0]
+    assert regress[1]["name"] == "T1effect_0"
+    assert regress[1]["val"] == [1, 0] * 5
