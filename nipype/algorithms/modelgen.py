@@ -154,6 +154,9 @@ def bids_gen_info(
         Column of files in `bids_event_files` based on the values of which
         to apply amplitudes to events. If unspecified, all events will be
         represented with an amplitude of 1.
+    time_repetition : float
+        Accepted for backward compatibility. It has no effect: onsets and
+        durations are returned as written in the files.
 
     Returns
     -------
@@ -175,10 +178,6 @@ def bids_gen_info(
             selected_events = [i for i in events if i[condition_column] == condition]
             onsets = [float(i["onset"]) for i in selected_events]
             durations = [float(i["duration"]) for i in selected_events]
-            if time_repetition:
-                decimals = math.ceil(-math.log10(time_repetition))
-                onsets = [np.round(i, decimals) for i in onsets]
-                durations = [np.round(i, decimals) for i in durations]
             runinfo.conditions.append(condition)
             runinfo.onsets.append(onsets)
             runinfo.durations.append(durations)
