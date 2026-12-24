@@ -58,3 +58,47 @@ def test_fuzzy_overlap(tmpdir):
         .outputs
     )
     assert np.allclose(out.dice, 0.74074)
+
+
+def test_fuzzy_overlap_weighting(tmpdir):
+    tmpdir.chdir()
+
+    # Two classes: the first one covers 2 voxels, the second one 4
+    ref0 = np.zeros((3, 3, 3), dtype=float)
+    ref0[0, 0, 0] = 1.0
+    ref0[0, 0, 1] = 1.0
+    tst0 = np.zeros((3, 3, 3), dtype=float)
+    tst0[0, 0, 0] = 1.0
+    tst0[0, 0, 1] = 0.5
+
+    ref1 = np.zeros((3, 3, 3), dtype=float)
+    ref1[1, :2, :2] = 1.0
+    tst1 = np.zeros((3, 3, 3), dtype=float)
+    tst1[1, :2, :2] = 0.5
+
+    for name, data in zip(("ref0", "tst0", "ref1", "tst1"), (ref0, tst0, ref1, tst1)):
+        nb.Nifti1Image(data, np.eye(4)).to_filename("%s.nii.gz" % name)
+
+    in_ref = ["ref0.nii.gz", "ref1.nii.gz"]
+    in_tst = ["tst0.nii.gz", "tst1.nii.gz"]
+
+    jaccards = np.array([0.75, 0.5])
+    dices = 2.0 * jaccards / (jaccards + 1.0)
+
+    out = FuzzyOverlap(in_ref=in_ref, in_tst=in_tst).run().outputs
+    assert np.allclose(out.class_fji, jaccards)
+    assert np.isclose(out.jaccard, jaccards.mean())
+
+    for weighting, weights in (
+        ("volume", np.array([1 / 2, 1 / 4])),
+        ("squared_vol", np.array([1 / 4, 1 / 16])),
+    ):
+        weights = weights / weights.sum()
+        out = (
+            FuzzyOverlap(in_ref=in_ref, in_tst=in_tst, weighting=weighting)
+            .run()
+            .outputs
+        )
+        assert np.allclose(out.class_fji, jaccards)
+        assert np.isclose(out.jaccard, weights.dot(jaccards))
+        assert np.isclose(out.dice, weights.dot(dices))

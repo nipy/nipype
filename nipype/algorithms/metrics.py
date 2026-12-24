@@ -497,7 +497,7 @@ class FuzzyOverlap(SimpleInterface):
         # Calculate weights
         weights = np.ones_like(jaccards, dtype=float)
         if self.inputs.weighting != "none":
-            volumes = np.sum((refdata + tstdata) > 0, axis=1).reshape((-1, ncomp))
+            volumes = np.sum(((refdata + tstdata) > 0).reshape((-1, ncomp)), axis=0)
             weights = 1.0 / volumes
             if self.inputs.weighting == "squared_vol":
                 weights = weights**2
