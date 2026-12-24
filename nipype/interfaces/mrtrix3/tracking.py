@@ -369,3 +369,155 @@ class Tractography(MRTrix3Base):
         outputs = self.output_spec().get()
         outputs["out_file"] = op.abspath(self.inputs.out_file)
         return outputs
+
+
+class TckSiftInputSpec(MRTrix3BaseInputSpec):
+    in_file = File(
+        exists=True,
+        argstr="%s",
+        mandatory=True,
+        position=-3,
+        desc="input track file",
+    )
+    in_fod = File(
+        exists=True,
+        argstr="%s",
+        mandatory=True,
+        position=-2,
+        desc="input image containing the spherical harmonics of the fibre "
+        "orientation distributions",
+    )
+    out_file = File(
+        "sifted.tck",
+        argstr="%s",
+        usedefault=True,
+        position=-1,
+        desc="output filtered tracks file",
+    )
+    nofilter = traits.Bool(
+        argstr="-nofilter",
+        desc="do not perform track filtering, only construct the model "
+        "in order to provide output debugging images",
+    )
+    output_at_counts = traits.List(
+        traits.Int,
+        argstr="-output_at_counts %s",
+        sep=",",
+        desc="output filtered track files (and debugging images if "
+        "output_debug is set) at specific numbers of remaining streamlines",
+    )
+    proc_mask = File(
+        exists=True,
+        argstr="-proc_mask %s",
+        desc="provide an image containing the processing mask weights for "
+        "the model; image spatial dimensions must match the fixel image",
+    )
+    act = File(
+        exists=True,
+        argstr="-act %s",
+        desc="use an ACT five-tissue-type segmented anatomical image to "
+        "derive the processing mask",
+    )
+    fd_scale_gm = traits.Bool(
+        argstr="-fd_scale_gm",
+        requires=["act"],
+        desc="heuristically downsize the fibre density estimates based on "
+        "the presence of GM in the voxel (requires act)",
+    )
+    no_dilate_lut = traits.Bool(
+        argstr="-no_dilate_lut",
+        desc="do not dilate FOD lobe lookup tables",
+    )
+    make_null_lobes = traits.Bool(
+        argstr="-make_null_lobes",
+        desc="add an additional FOD lobe to each voxel, with zero integral, "
+        "that covers all directions with zero or negative FOD amplitudes",
+    )
+    remove_untracked = traits.Bool(
+        argstr="-remove_untracked",
+        desc="remove FOD lobes that do not have any streamline density "
+        "attributed to them",
+    )
+    fd_thresh = traits.Float(
+        argstr="-fd_thresh %f",
+        desc="fibre density threshold; exclude an FOD lobe from filtering "
+        "if its integral is less than this amount",
+    )
+    csv = File(
+        argstr="-csv %s",
+        desc="output statistics of execution per iteration to a .csv file",
+    )
+    out_mu = File(
+        argstr="-out_mu %s",
+        desc="output the final value of the SIFT proportionality "
+        "coefficient mu to a text file",
+    )
+    output_debug = traits.Bool(
+        argstr="-output_debug",
+        desc="provide various output images for assessing and debugging " "performance",
+    )
+    out_selection = File(
+        argstr="-out_selection %s",
+        desc="output a text file containing the binary selection of " "streamlines",
+    )
+    term_number = traits.Int(
+        argstr="-term_number %d",
+        desc="continue filtering until this number of streamlines remain",
+    )
+    term_ratio = traits.Float(
+        argstr="-term_ratio %f",
+        desc="termination ratio, defined as the ratio between reduction in "
+        "cost function and reduction in density of streamlines",
+    )
+    term_mu = traits.Float(
+        argstr="-term_mu %f",
+        desc="terminate filtering once the SIFT proportionality coefficient "
+        "reaches a given value",
+    )
+
+
+class TckSiftOutputSpec(TraitedSpec):
+    out_file = File(exists=True, desc="the output filtered tracks")
+    csv = File(desc="statistics of execution per iteration")
+    out_mu = File(desc="final value of the SIFT proportionality coefficient")
+    out_selection = File(desc="binary selection of streamlines")
+
+
+class TckSift(MRTrix3Base):
+    """
+    Filter a whole-brain fibre-tracking data set such that the streamline
+    densities match the FOD lobe integrals (SIFT).
+
+    References
+    ----------
+
+    .. [SIFT] Smith, R. E.; Tournier, J.-D.; Calamante, F. & Connelly, A.
+      SIFT: Spherical-deconvolution informed filtering of tractograms.
+      NeuroImage, 2013, 67, 298-312
+
+    Example
+    -------
+
+    >>> import nipype.interfaces.mrtrix3 as mrt
+    >>> sift = mrt.TckSift()
+    >>> sift.inputs.in_file = 'tracks.tck'
+    >>> sift.inputs.in_fod = 'fods.mif'
+    >>> sift.inputs.act = '5tt_in.mif'
+    >>> sift.inputs.term_number = 100000
+    >>> sift.cmdline                               # doctest: +ELLIPSIS
+    'tcksift -act 5tt_in.mif -term_number 100000 tracks.tck fods.mif sifted.tck'
+    >>> sift.run()                                 # doctest: +SKIP
+    """
+
+    _cmd = "tcksift"
+    input_spec = TckSiftInputSpec
+    output_spec = TckSiftOutputSpec
+
+    def _list_outputs(self):
+        outputs = self.output_spec().get()
+        outputs["out_file"] = op.abspath(self.inputs.out_file)
+        for name in ("csv", "out_mu", "out_selection"):
+            value = getattr(self.inputs, name)
+            if value:
+                outputs[name] = op.abspath(value)
+        return outputs
