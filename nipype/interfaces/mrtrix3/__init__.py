@@ -14,7 +14,7 @@ from .preprocess import (
     ResponseSD,
 )
 from .reconst import ConstrainedSphericalDeconvolution, EstimateFOD, FitTensor
-from .tracking import Tractography
+from .tracking import TckSift, Tractography
 from .utils import (
     TCK2VTK,
     BrainMask,
