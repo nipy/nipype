@@ -1,6 +1,7 @@
 # emacs: -*- mode: python; py-indent-offset: 4; indent-tabs-mode: nil -*-
 # vi: set ft=python sts=4 ts=4 sw=4 et:
 import os
+import re
 import copy
 import simplejson
 import glob
@@ -521,6 +522,212 @@ def test_datasink_substitutions(tmpdir):
         "!-yz-b.n",
         "ABABAB.n",
     ]  # so we got re used 2nd and both patterns
+
+
+@pytest.mark.parametrize(
+    "case_name,kwargs_fn,absent_rel,expected_rel",
+    [
+        (
+            "container",
+            lambda base: dict(
+                base_directory=str(base),
+                container="olddir",
+                substitutions=[("olddir", "newdir")],
+            ),
+            "olddir",
+            os.path.join("newdir", "out", "a.txt"),
+        ),
+        (
+            "base_directory",
+            lambda base: dict(
+                base_directory=str(base / "olddir"),
+                substitutions=[("olddir", "newdir")],
+            ),
+            "olddir",
+            os.path.join("newdir", "out", "a.txt"),
+        ),
+        (
+            "nested_container",
+            lambda base: dict(
+                base_directory=str(base),
+                container=os.path.join("nested", "olddir"),
+                substitutions=[(os.path.join("nested", "olddir"), "newdir")],
+            ),
+            "nested",
+            os.path.join("newdir", "out", "a.txt"),
+        ),
+        (
+            "cross_boundary_regexp",
+            lambda base: dict(
+                base_directory=str(base),
+                container="olddir",
+                regexp_substitutions=[
+                    (
+                        rf"{re.escape(os.sep)}olddir{re.escape(os.sep)}",
+                        os.sep.replace("\\", r"\\")
+                        + "newdir"
+                        + os.sep.replace("\\", r"\\"),
+                    )
+                ],
+            ),
+            "olddir",
+            os.path.join("newdir", "out", "a.txt"),
+        ),
+        (
+            "non_idempotent_once",
+            lambda base: dict(
+                base_directory=str(base),
+                container="olddir",
+                substitutions=[("olddir", "olddir_v2")],
+            ),
+            "olddir",
+            os.path.join("olddir_v2", "out", "a.txt"),
+        ),
+        (
+            "local_copy",
+            lambda base: dict(
+                local_copy=str(base / "olddir"),
+                substitutions=[("olddir", "newdir")],
+            ),
+            "olddir",
+            os.path.join("newdir", "out", "a.txt"),
+        ),
+    ],
+)
+def test_datasink_substitutions_no_empty_dir(
+    tmp_path, case_name, kwargs_fn, absent_rel, expected_rel
+):
+    """Regression test for issue #3498: substitutions must not leave empty dirs."""
+    src_a = tmp_path / "inputs" / "a.txt"
+    src_a.parent.mkdir(parents=True)
+    src_a.write_text("alpha")
+
+    base = tmp_path / case_name
+    ds = nio.DataSink(parameterization=False, **kwargs_fn(base))
+    ds.inputs.out = str(src_a)
+    res = ds.run()
+
+    expected = base / expected_rel
+    assert not (base / absent_rel).exists()
+    assert not (base / "olddir_v2_v2").exists()
+    assert expected.read_text() == "alpha"
+    assert res.outputs.out_file == [str(expected)]
+
+
+def test_datasink_substitutions_preserves_preexisting_and_partial(tmp_path):
+    """Substitutions never remove pre-existing dirs and handle partial matches."""
+    src_dir = tmp_path / "inputs"
+    src_dir.mkdir()
+    src_a = src_dir / "a.txt"
+    src_b = src_dir / "b.txt"
+    src_a.write_text("alpha")
+    src_b.write_text("beta")
+
+    # Pre-existing directory with user files is preserved untouched
+    base_pre = tmp_path / "preexisting"
+    existing_old = base_pre / "olddir"
+    existing_old.mkdir(parents=True)
+    (existing_old / "keep.txt").write_text("keep")
+    ds_pre = nio.DataSink(
+        base_directory=str(base_pre),
+        container="olddir",
+        substitutions=[("olddir", "newdir")],
+        parameterization=False,
+    )
+    ds_pre.inputs.out = str(src_a)
+    ds_pre.run()
+    assert (existing_old / "keep.txt").read_text() == "keep"
+    assert (base_pre / "newdir" / "out" / "a.txt").read_text() == "alpha"
+
+    # Partial substitution across two files populates both destinations cleanly
+    sep_re = re.escape(os.sep)
+    sep_rep = os.sep.replace("\\", r"\\")
+    base_part = tmp_path / "partial"
+    ds_part = nio.DataSink(
+        base_directory=str(base_part),
+        container="olddir",
+        regexp_substitutions=[
+            (
+                rf"olddir{sep_re}out{sep_re}a\.txt$",
+                f"newdir{sep_rep}out{sep_rep}a.txt",
+            )
+        ],
+        parameterization=False,
+    )
+    ds_part.inputs.out = [str(src_a), str(src_b)]
+    ds_part.run()
+    assert (base_part / "newdir" / "out" / "a.txt").read_text() == "alpha"
+    assert (base_part / "olddir" / "out" / "b.txt").read_text() == "beta"
+
+
+def test_datasink_substitutions_dir_relative_and_empty(tmp_path, monkeypatch):
+    """Check directory sources, relative base_directory, zero outputs, and missing src."""
+    src_dir = tmp_path / "inputs"
+    src_folder = src_dir / "payload"
+    src_folder.mkdir(parents=True)
+    src_a = src_dir / "a.txt"
+    src_a.write_text("alpha")
+    (src_folder / "inner.txt").write_text("inner")
+
+    # Directory source with substituted container (and remove_dest_dir=True)
+    base_dir = tmp_path / "dirsrc"
+    stale_dst = base_dir / "newdir" / "payload"
+    stale_dst.mkdir(parents=True)
+    (stale_dst / "stale.txt").write_text("stale")
+    ds_dir = nio.DataSink(
+        base_directory=str(base_dir),
+        container="olddir",
+        substitutions=[("olddir", "newdir")],
+        parameterization=False,
+        remove_dest_dir=True,
+    )
+    setattr(ds_dir.inputs, "@out", str(src_folder))
+    ds_dir.run()
+    assert not (base_dir / "olddir").exists()
+    assert not (stale_dst / "stale.txt").exists()
+    assert (stale_dst / "inner.txt").read_text() == "inner"
+
+    # Relative base_directory resolves to absolute path without creating olddir
+    base_rel = tmp_path / "relcase"
+    base_rel.mkdir()
+    monkeypatch.chdir(base_rel)
+    ds_rel = nio.DataSink(
+        base_directory="relbase",
+        container="olddir",
+        substitutions=[("olddir", "newdir")],
+        parameterization=False,
+    )
+    ds_rel.inputs.out = str(src_a)
+    res_rel = ds_rel.run()
+    assert not (base_rel / "relbase" / "olddir").exists()
+    expected_rel = os.path.abspath(os.path.join("relbase", "newdir", "out", "a.txt"))
+    assert os.path.isabs(res_rel.outputs.out_file[0])
+    assert res_rel.outputs.out_file == [expected_rel]
+    assert os.path.isfile(expected_rel)
+
+    # Zero outputs creates no empty directories
+    base_empty = tmp_path / "empty"
+    ds_empty = nio.DataSink(
+        base_directory=str(base_empty),
+        container="olddir",
+        substitutions=[("olddir", "newdir")],
+    )
+    res_empty = ds_empty.run()
+    assert res_empty.outputs.out_file == []
+    assert not base_empty.exists()
+
+    # Missing source path creates no empty destination directories
+    base_missing = tmp_path / "missing"
+    ds_missing = nio.DataSink(
+        base_directory=str(base_missing),
+        container="olddir",
+        substitutions=[("olddir", "newdir")],
+        parameterization=False,
+    )
+    ds_missing.inputs.out = str(src_dir / "does_not_exist.txt")
+    res_missing = ds_missing.run()
+    assert res_missing.outputs.out_file == []
+    assert not base_missing.exists()
 
 
 @pytest.fixture()

@@ -711,15 +711,6 @@ class DataSink(IOBase):
         # If sinking to local folder
         if outdir != s3dir:
             outdir = os.path.abspath(outdir)
-            # Create the directory if it doesn't exist
-            if not os.path.exists(outdir):
-                try:
-                    os.makedirs(outdir)
-                except OSError as inst:
-                    if "File exists" in inst.strerror:
-                        pass
-                    else:
-                        raise (inst)
 
         # Iterate through outputs attributes {key : path(s)}
         for key, files in list(self.inputs._outputs.items()):
@@ -762,17 +753,13 @@ class DataSink(IOBase):
                     out_files.append(s3dst)
                 # Otherwise, copy locally src -> dst
                 if not s3_flag or isdefined(self.inputs.local_copy):
+                    is_file = os.path.isfile(src)
+                    is_dir = not is_file and os.path.isdir(src)
                     # Create output directory if it doesn't exist
-                    if not os.path.exists(path):
-                        try:
-                            os.makedirs(path)
-                        except OSError as inst:
-                            if "File exists" in inst.strerror:
-                                pass
-                            else:
-                                raise (inst)
+                    if (is_file or is_dir) and path:
+                        os.makedirs(path, exist_ok=True)
                     # If src is a file, copy it to dst
-                    if os.path.isfile(src):
+                    if is_file:
                         iflogger.debug("copyfile: %s %s", src, dst)
                         copyfile(
                             src,
@@ -783,7 +770,7 @@ class DataSink(IOBase):
                         )
                         out_files.append(dst)
                     # If src is a directory, copy entire contents to dst dir
-                    elif os.path.isdir(src):
+                    elif is_dir:
                         if os.path.exists(dst) and self.inputs.remove_dest_dir:
                             iflogger.debug("removing: %s", dst)
                             shutil.rmtree(dst)
