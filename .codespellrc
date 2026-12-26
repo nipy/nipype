@@ -1,5 +1,6 @@
 [codespell]
-skip = .git,*.pdf,*.svg,*/external/*
+skip = .git,.git-meta,.*cache,.venv,venv,venvs,.tox,.eggs,*.egg-info,__pycache__,.mailmap,*.pdf,*.svg,*/external/*
+check-hidden = true
 # nd,nam - import module short
 # fith - oddness coming from AFNI
 # whos - smth used in matlab things
@@ -9,5 +10,6 @@ skip = .git,*.pdf,*.svg,*/external/*
 # Reson - short journal name
 # ALS, FWE - neuroimaging specific abbrevs
 # Comision - foreign word used
+# Gage, Weill - names in .zenodo.json
 # expad - AFNI flag
-ignore-words-list = te,inport,objekt,jist,nd,hel,inout,fith,whos,fot,ue,shs,smal,nam,filetest,suh,noo,reson,als,fwe,crasher,comision,afile,expad,burnin,ttest
+ignore-words-list = te,inport,objekt,jist,nd,hel,inout,fith,whos,fot,ue,shs,smal,nam,filetest,suh,noo,reson,als,fwe,crasher,comision,afile,expad,burnin,ttest,gage,weill
