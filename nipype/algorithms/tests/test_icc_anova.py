@@ -17,9 +17,11 @@ def test_ICC_rep_anova():
         ]
     )
 
-    icc, r_var, e_var, _, dfc, dfe = ICC_rep_anova(Y)
+    icc, r_var, e_var, session_effect_F, dfc, dfe = ICC_rep_anova(Y)
     # see table 4
     assert round(icc, 2) == 0.71
     assert dfc == 3
     assert dfe == 15
+    # see table 3: the mean squares for judges and residual are 32.49 and 1.02
+    assert round(session_effect_F, 2) == 31.87
     assert np.isclose(r_var / (r_var + e_var), icc)
