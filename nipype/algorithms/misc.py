@@ -544,13 +544,13 @@ def remove_identical_paths(in_files):
 def maketypelist(rowheadings, shape, extraheadingBool, extraheading):
     typelist = []
     if rowheadings:
-        typelist.append(("heading", "a40"))
+        typelist.append(("heading", object))
     if len(shape) > 1:
         typelist.extend((str(idx), float) for idx in range(1, (min(shape) + 1)))
     else:
         typelist.extend((str(idx), float) for idx in range(1, (shape[0] + 1)))
     if extraheadingBool:
-        typelist.append((extraheading, "a40"))
+        typelist.append((extraheading, object))
     iflogger.info(typelist)
     return typelist
 
@@ -700,8 +700,7 @@ class MergeCSVFiles(BaseInterface):
             for row_heading in row_heading_list:
                 row_heading_with_quotes = '"' + row_heading + '"'
                 row_heading_list_with_quotes.append(row_heading_with_quotes)
-            row_headings = np.array(row_heading_list_with_quotes, dtype="|S40")
-            output["heading"] = row_headings
+            output["heading"] = row_heading_list_with_quotes
 
         if isdefined(self.inputs.extra_field):
             extrafieldlist = []
