@@ -141,7 +141,7 @@ def ICC_rep_anova(Y, projection_matrix=None):
 
     # Sum square session effect - between columns/sessions
     SSC = np.sum(mean(demeaned_Y, 0) ** 2) * nb_subjects
-    MSC = SSC / dfc / nb_subjects
+    MSC = SSC / dfc
 
     session_effect_F = MSC / MSE
 
