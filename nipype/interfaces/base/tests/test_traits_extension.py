@@ -220,7 +220,7 @@ def test_rebase_resolve_path_traits():
     assert resolve_path_traits(spec.trait("g"), g, "/some") == g
 
     g = rebase_path_traits(spec.trait("g"), v, "/some/path")
-    assert g == v  # You dont want this one to be a Path
+    assert g == v  # You don't want this one to be a Path
 
     # Idempotence
     assert rebase_path_traits(spec.trait("g"), g, "/some/path") == g
@@ -228,7 +228,7 @@ def test_rebase_resolve_path_traits():
     # This is a problematic case, it is impossible to know whether this
     # was meant to be a string or a file.
     g = resolve_path_traits(spec.trait("g"), g, "/some/path")
-    assert g == v  # You dont want this one to be a Path
+    assert g == v  # You don't want this one to be a Path
 
     # Idempotence
     assert resolve_path_traits(spec.trait("g"), g, "/some/path") == g
