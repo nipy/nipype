@@ -337,7 +337,7 @@ class MRIConvertInputSpec(FSTraitedSpec):
         argstr="--resample_type %s",
         desc="<interpolate|weighted|nearest|sinc|cubic> (default is interpolate)",
     )
-    no_scale = traits.Bool(argstr="--no_scale 1", desc="dont rescale values for COR")
+    no_scale = traits.Bool(argstr="--no_scale 1", desc="don't rescale values for COR")
     no_change = traits.Bool(
         argstr="--nochange", desc="don't change type of input to that of template"
     )

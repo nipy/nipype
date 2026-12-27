@@ -483,7 +483,7 @@ class CAT12SegmentOutputSpec(TraitedSpec):
     # Label XML files
     ##########################################
     label_files = traits.List(
-        File(exists=True), desc="Files with the measures extracted for OI ands ROIs"
+        File(exists=True), desc="Files with the measures extracted for OI and ROIs"
     )
 
     label_rois = File(exists=True, desc="Files with thickness values of ROIs.")
