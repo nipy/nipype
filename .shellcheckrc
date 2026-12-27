@@ -1,0 +1,3 @@
+# Sourced helpers (e.g. tools/ci/env.sh, a virtualenv's activate) are either
+# generated at runtime or not passed to shellcheck as inputs
+disable=SC1091

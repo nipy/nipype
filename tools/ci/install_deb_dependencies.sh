@@ -19,5 +19,5 @@ DEPS=(
 if $INSTALL_DEB_DEPENDENCIES; then
     bash <(wget -q -O- http://neuro.debian.net/_files/neurodebian-travis.sh)
     sudo apt update
-    sudo apt install -y -qq ${DEPS[@]}
+    sudo apt install -y -qq "${DEPS[@]}"
 fi
