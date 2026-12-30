@@ -69,6 +69,27 @@ def test_dvars(tmpdir):
     assert (np.abs(dv1[:, 2] - ground_truth[:, 2]).sum() / len(dv1)) < 0.05
 
 
+@pytest.mark.parametrize("mask_value", [0, 1])
+def test_dvars_no_voxels(tmp_path, mask_value):
+    import nibabel as nb
+
+    # An empty mask or a constant time series leaves no voxels to average.
+    data = np.ones((2, 2, 2, 5), dtype=np.float32)
+    mask = np.full(data.shape[:3], mask_value, dtype=np.uint8)
+    nb.save(nb.Nifti1Image(data, np.eye(4)), tmp_path / "bold.nii")
+    nb.save(nb.Nifti1Image(mask, np.eye(4)), tmp_path / "mask.nii")
+    dvars = ComputeDVARS(
+        in_file=str(tmp_path / "bold.nii"),
+        in_mask=str(tmp_path / "mask.nii"),
+        save_all=True,
+    )
+    with pytest.warns(RuntimeWarning, match="No voxels"):
+        result = dvars.run(cwd=str(tmp_path))
+    values = np.loadtxt(result.outputs.out_all, skiprows=1)
+    assert values.shape == (4, 3)
+    assert np.isnan(values).all()
+
+
 def test_outliers():
     np.random.seed(0)
     in_data = np.random.randn(100)
