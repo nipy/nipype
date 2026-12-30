@@ -1047,7 +1047,7 @@ research/nichols/scripts/fsl/standardizeddvars.pdf>`_, 2013.
 
     mfunc = func[mask]
 
-    if intensity_normalization != 0:
+    if intensity_normalization != 0 and mfunc.shape[0]:
         mfunc = (mfunc / np.median(mfunc)) * intensity_normalization
 
     # Robust standard deviation (we are using "lower" interpolation
@@ -1067,6 +1067,14 @@ research/nichols/scripts/fsl/standardizeddvars.pdf>`_, 2013.
         zero_variance_voxels = func_sd > variance_tol
         mfunc = mfunc[zero_variance_voxels, :]
         func_sd = func_sd[zero_variance_voxels]
+
+    if mfunc.shape[0] == 0:
+        warnings.warn(
+            "No voxels remain after masking and variance filtering. Returning NaN for DVARS.",
+            RuntimeWarning,
+            stacklevel=2,
+        )
+        return tuple(np.full(func.shape[-1] - 1, np.nan) for _ in range(3))
 
     # Compute (non-robust) estimate of lag-1 autocorrelation
     ar1 = np.apply_along_axis(
