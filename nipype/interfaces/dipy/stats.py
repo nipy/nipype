@@ -1,10 +1,10 @@
-from looseversion import LooseVersion
+from packaging.version import Version
 from ... import logging
 from .base import HAVE_DIPY, dipy_version, dipy_to_nipype_interface, get_dipy_workflows
 
 IFLOGGER = logging.getLogger("nipype.interface")
 
-if HAVE_DIPY and LooseVersion(dipy_version()) >= LooseVersion("0.16"):
+if HAVE_DIPY and Version(dipy_version()) >= Version("0.16"):
     from dipy.workflows import stats
 
     l_wkflw = get_dipy_workflows(stats)

@@ -14,7 +14,7 @@ import sys
 import errno
 import atexit
 from warnings import warn
-from looseversion import LooseVersion
+from packaging.version import Version
 import configparser
 
 from simplejson import load, dump
@@ -275,9 +275,9 @@ class NipypeConfig:
                 try:
                     import psutil
 
-                    self._resource_monitor = LooseVersion(
-                        psutil.__version__
-                    ) >= LooseVersion("5.0")
+                    self._resource_monitor = Version(psutil.__version__) >= Version(
+                        "5.0"
+                    )
                 except ImportError:
                     pass
                 finally:

@@ -2,7 +2,7 @@ import os.path as op
 import nibabel as nb
 import numpy as np
 
-from looseversion import LooseVersion
+from packaging.version import Version
 from ... import logging
 from ..base import traits, Tuple, TraitedSpec, File, isdefined
 from .base import (
@@ -15,7 +15,7 @@ from .base import (
 
 IFLOGGER = logging.getLogger("nipype.interface")
 
-if HAVE_DIPY and LooseVersion(dipy_version()) >= LooseVersion("0.15"):
+if HAVE_DIPY and Version(dipy_version()) >= Version("0.15"):
     from dipy.workflows import denoise, mask
 
     l_wkflw = get_dipy_workflows(denoise) + get_dipy_workflows(mask)

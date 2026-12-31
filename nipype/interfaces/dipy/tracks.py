@@ -1,7 +1,7 @@
 import os.path as op
 import numpy as np
 import nibabel as nb
-from looseversion import LooseVersion
+from packaging.version import Version
 
 from ... import logging
 from ..base import TraitedSpec, BaseInterfaceInputSpec, File, isdefined, traits
@@ -16,9 +16,7 @@ from .base import (
 IFLOGGER = logging.getLogger("nipype.interface")
 
 
-if HAVE_DIPY and (
-    LooseVersion("0.15") >= LooseVersion(dipy_version()) >= LooseVersion("0.16")
-):
+if HAVE_DIPY and (Version("0.15") >= Version(dipy_version()) >= Version("0.16")):
     try:
         from dipy.workflows.tracking import LocalFiberTrackingPAMFlow as DetTrackFlow
     except ImportError:  # different name in 0.15
@@ -28,7 +26,7 @@ if HAVE_DIPY and (
         "DeterministicTracking", DetTrackFlow
     )
 
-if HAVE_DIPY and LooseVersion(dipy_version()) >= LooseVersion("0.15"):
+if HAVE_DIPY and Version(dipy_version()) >= Version("0.15"):
     from dipy.workflows import segment, tracking
 
     l_wkflw = get_dipy_workflows(segment) + get_dipy_workflows(tracking)
