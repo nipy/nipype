@@ -4,7 +4,7 @@
 from ..utils.filemanip import fname_presuffix
 from .base import SimpleInterface, TraitedSpec, BaseInterfaceInputSpec, traits, File
 
-from looseversion import LooseVersion
+from packaging.version import Version
 
 
 class RescaleInputSpec(BaseInterfaceInputSpec):
@@ -198,7 +198,7 @@ class Reorient(SimpleInterface):
         affine_xfm = inv_ornt_aff(transform, orig_img.shape)
 
         # Check can be eliminated when minimum nibabel version >= 2.4
-        if LooseVersion(nb.__version__) >= LooseVersion("2.4.0"):
+        if Version(nb.__version__) >= Version("2.4.0"):
             reoriented = orig_img.as_reoriented(transform)
         else:
             reoriented = _as_reoriented_backport(orig_img, transform)

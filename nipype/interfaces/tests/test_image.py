@@ -4,12 +4,12 @@ import numpy as np
 import nibabel as nb
 import pytest
 
-from looseversion import LooseVersion
+from packaging.version import Version
 from nibabel.orientations import axcodes2ornt, ornt_transform
 
 from ..image import _as_reoriented_backport, _orientations
 
-nibabel24 = LooseVersion(nb.__version__) >= LooseVersion("2.4.0")
+nibabel24 = Version(nb.__version__) >= Version("2.4.0")
 
 
 @pytest.mark.skipif(not nibabel24, reason="Old nibabel - can't directly compare")
