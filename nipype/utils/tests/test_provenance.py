@@ -61,3 +61,20 @@ def test_safe_encode_bool():
     out = safe_encode(1)
     assert out.datatype == pm.XSD["integer"]
     assert out.value == "1"
+
+
+def test_safe_encode_numpy_sequences():
+    """Lists and tuples of NumPy scalars or arrays are encoded (#3816)."""
+    import json
+
+    import numpy as np
+
+    cases = [
+        ((np.float32(1.5), np.float32(2.0)), [1.5, 2.0]),
+        ([np.int64(3), np.int64(4)], [3, 4]),
+        ([np.bool_(True), np.bool_(False)], [True, False]),
+        ([np.arange(2), np.arange(2)], [[0, 1], [0, 1]]),
+    ]
+    for value, expected in cases:
+        assert json.loads(safe_encode(value, as_literal=False)) == expected
+        assert json.loads(safe_encode(value).value) == expected
