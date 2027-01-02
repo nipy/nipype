@@ -126,6 +126,15 @@ def _get_sorteddict(object, dictwithhash=False):
     return out
 
 
+def _json_default(obj):
+    """Convert NumPy scalars and arrays that ``json.dumps`` can't serialize."""
+    if isinstance(obj, np.generic):
+        return obj.item()
+    if isinstance(obj, np.ndarray):
+        return obj.tolist()
+    raise TypeError(f"Object of type {type(obj).__name__} is not JSON serializable")
+
+
 def safe_encode(x, as_literal=True):
     """
     Encodes a python value for prov
@@ -213,7 +222,7 @@ def safe_encode(x, as_literal=True):
             x = outlist
 
         try:
-            jsonstr = json.dumps(x)
+            jsonstr = json.dumps(x, default=_json_default)
         except UnicodeDecodeError as excp:
             jsonstr = f"Could not encode list/tuple. {excp}"
             logger.warning("Prov: %s", jsonstr)
